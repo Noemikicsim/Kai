@@ -1,10 +1,8 @@
-
 name: Build My APK
 
 on:
   push:
     branches: [ main ]
-
 
 jobs:
   build:
@@ -13,11 +11,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
       - run: chmod +x gradlew
-      - run: ./gradlew assembleDebug
+      - run: ./gradlew :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: Kai-Custom-APK
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: "androidApp/build/outputs/apk/debug/*.apk"
+
