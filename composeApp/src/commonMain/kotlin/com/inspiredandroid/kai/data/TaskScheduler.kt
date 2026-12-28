@@ -15,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.update
+
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.min
@@ -22,7 +24,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
+@OptIn(ExperimentalTime::class, kotlin.uuid.ExperimentalUuidApi::class)
+
 class TaskScheduler(
     private val dataRepository: DataRepository,
     private val taskStore: TaskStore? = null,
@@ -144,9 +147,111 @@ class TaskScheduler(
     /**
      * Run one heartbeat cycle: build the prompt, call the AI, record the result, and
      * surface any non-OK response (in-app message + push notification when backgrounded).
-     * Used by the scheduler loop's due-check and by [triggerHeartbeatNow] for user-pressed refresh.
-     */
-    private suspend fun runHeartbeat() {
+      * Used by the scheduler loop's due-check and by [triggerHeartbeatNow] for user-pressed refresh.
+     */private suspend fun runOldHeartbeat() {
+             private suspend fun runHeartbeat() {
+        val manager = heartbeatManager ?: return
+        val pendingEmails = emailStore?.getPending().orEmpty()
+        val pendingSms = smsStore?.getPending().orEmpty()
+        val pendingNotifications = notificationStore?.getPending().orEmpty()
+        try {
+            val activeChatId = dataRepository.currentConversationId.value
+            val targetConv = dataRepository.savedConversations.value.find {
+                it.id == activeChatId && it.type != Conversation.TYPE_HEARTBEAT
+            } ?: dataRepository.savedConversations.value.firstOrNull {
+                it.type != Conversation.TYPE_HEARTBEAT && it.messages.isNotEmpty()
+            }
+
+            val chatContextLines = targetConv?.messages?.takeLast(15)?.map { msg ->
+                val sender = if (msg.role == com.inspiredandroid.kai.ui.chat.History.Role.USER) "User" else "Assistant"
+                "$sender: ${msg.content}"
+            } ?: emptyList()
+
+            val basePrompt = manager.buildHeartbeatPrompt(
+                emptyList(),
+                pendingEmails,
+                pendingSms,
+                pendingNotifications,
+            )
+
+            val heartbeatPrompt = if (chatContextLines.isNotEmpty()) {
+                buildString {
+                    appendLine(basePrompt)
+                    appendLine()
+                    appendLine("## Current Active Chat Context")
+                    appendLine("Continue naturally from this ongoing conversation:")
+                    chatContextLines.forEach { appendLine(it) }
+                }
+            } else {
+                basePrompt
+            }
+
+            val targetConversationId = targetConv?.id ?: dataRepository.getOrCreateHeartbeatConversationId()
+            val response = dataRepository.askWithTools(
+                prompt = heartbeatPrompt,
+                instanceId = manager.getConfig().heartbeatInstanceId,
+                conversationIdOverride = targetConversationId,
+            )
+            manager.markHeartbeatExecuted()
+            manager.recordHeartbeat(success = true)
+
+            if (response.isNotBlank() && "HEARTBEAT_OK" !in response) {
+                val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
+                if (targetConv != null && historyFlow != null) {
+                    if (dataRepository.currentConversationId.value != targetConv.id) {
+                        dataRepository.loadConversation(targetConv.id)
+                    }
+                    val newMessage = com.inspiredandroid.kai.ui.chat.History(
+                        id = kotlin.uuid.Uuid.random().toString(),
+                        role = com.inspiredandroid.kai.ui.chat.History.Role.ASSISTANT,
+                        content = response,
+                    )
+                    historyFlow.update { it + newMessage }
+                } else {
+                    dataRepository.addAssistantMessage(response)
+                }
+
+                if (!appInForeground) {
+                    val preview = truncateForNotification(
+                        parseMarkdown(response).toSpeakableText(),
+                    )
+                    if (preview.isNotBlank()) {
+                        sendHeartbeatNotification(
+                            title = "Kai",
+                            body = preview,
+                        )
+                    }
+                }
+            }
+
+            if (pendingEmails.isNotEmpty()) {
+                emailStore?.let { store ->
+                    store.removePending(pendingEmails)
+                    val maxUidByAccount = pendingEmails
+                        .groupBy { it.accountId }
+                        .mapValues { (_, msgs) -> msgs.maxOf { it.uid } }
+                    for ((accId, maxUid) in maxUidByAccount) {
+                        val current = store.getSyncState(accId)
+                        if (maxUid > current.lastSeenUid) {
+                            store.updateSyncState(current.copy(lastSeenUid = maxUid))
+                        }
+                    }
+                }
+            }
+            if (pendingSms.isNotEmpty()) {
+                smsStore?.removePending(pendingSms)
+            }
+            if (pendingNotifications.isNotEmpty()) {
+                notificationStore?.removePending(pendingNotifications)
+            }
+            notificationStore?.sweep()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            manager.recordHeartbeat(success = false, error = e.message ?: e.toString())
+        }
+    }
+
+    private suspend fun () {
         val manager = heartbeatManager ?: return
         val pendingEmails = emailStore?.getPending().orEmpty()
         val pendingSms = smsStore?.getPending().orEmpty()
