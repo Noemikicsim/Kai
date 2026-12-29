@@ -148,7 +148,7 @@ class TaskScheduler(
      * Run one heartbeat cycle: build the prompt, call the AI, record the result, and
      * surface any non-OK response (in-app message + push notification when backgrounded).
       * Used by the scheduler loop's due-check and by [triggerHeartbeatNow] for user-pressed refresh.
-     */private suspend fun runOldHeartbeat() {
+     */
              private suspend fun runHeartbeat() {
         val manager = heartbeatManager ?: return
         val pendingEmails = emailStore?.getPending().orEmpty()
