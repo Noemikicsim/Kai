@@ -163,7 +163,8 @@ class TaskScheduler(
             }
 
             val chatContextLines = targetConv?.messages?.takeLast(15)?.map { msg ->
-                val sender = if (msg.role == com.inspiredandroid.kai.ui.chat.History.Role.USER) "User" else "Assistant"
+                val sender = if (msg.role.equals("user", ignoreCase = true)) "User" else "Assistant"
+
                 "$sender: ${msg.content}"
             } ?: emptyList()
 
@@ -250,8 +251,9 @@ class TaskScheduler(
             manager.recordHeartbeat(success = false, error = e.message ?: e.toString())
         }
     }
+private suspend fun runOldHeartbeat() {
 
-    private suspend fun () {
+
         val manager = heartbeatManager ?: return
         val pendingEmails = emailStore?.getPending().orEmpty()
         val pendingSms = smsStore?.getPending().orEmpty()
