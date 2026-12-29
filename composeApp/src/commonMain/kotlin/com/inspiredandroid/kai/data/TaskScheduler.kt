@@ -13,10 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.update
-
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.min
@@ -25,7 +24,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalTime::class, kotlin.uuid.ExperimentalUuidApi::class)
-
 class TaskScheduler(
     private val dataRepository: DataRepository,
     private val taskStore: TaskStore? = null,
@@ -147,9 +145,9 @@ class TaskScheduler(
     /**
      * Run one heartbeat cycle: build the prompt, call the AI, record the result, and
      * surface any non-OK response (in-app message + push notification when backgrounded).
-      * Used by the scheduler loop's due-check and by [triggerHeartbeatNow] for user-pressed refresh.
+     * Used by the scheduler loop's due-check and by [triggerHeartbeatNow] for user-pressed refresh.
      */
-             private suspend fun runHeartbeat() {
+    private suspend fun runHeartbeat() {
         val manager = heartbeatManager ?: return
         val pendingEmails = emailStore?.getPending().orEmpty()
         val pendingSms = smsStore?.getPending().orEmpty()
@@ -251,9 +249,7 @@ class TaskScheduler(
             manager.recordHeartbeat(success = false, error = e.message ?: e.toString())
         }
     }
-private suspend fun runOldHeartbeat() {
-
-
+    private suspend fun runOldHeartbeat() {
         val manager = heartbeatManager ?: return
         val pendingEmails = emailStore?.getPending().orEmpty()
         val pendingSms = smsStore?.getPending().orEmpty()
@@ -509,4 +505,3 @@ private suspend fun runOldHeartbeat() {
         }
     }
 }
-
