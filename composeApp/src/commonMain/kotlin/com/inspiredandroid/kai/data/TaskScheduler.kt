@@ -215,7 +215,8 @@ class TaskScheduler(
 
 
 
-                    if (dataRepository.currentConversationId.value != targetConv.id) {if (targetConv != null && dataRepository.currentConversationId.value != targetConv.id) {
+                                        if (targetConv != null && dataRepository.currentConversationId.value != targetConv.id) {
+
 
                         dataRepository.loadConversation(targetConv.id)
                     }
