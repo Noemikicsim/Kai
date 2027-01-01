@@ -132,7 +132,8 @@ class TaskScheduler(
                         // Stopped mid-run (daemon shut down): leave the task due so it runs next
                         // time instead of recording a failure and advancing past this occurrence.
                         if (e is kotlinx.coroutines.CancellationException) throw e
-                                                taskStore?.updateTask(task.copy(status = TaskStatus.FAILED, lastResult = "Failed: ${e.message}"))
+                            
+                        taskStore?.updateTask(task.copy(status = TaskStatus.PENDING, lastResult = "Failed: ${e.message}"))
 
                     }
                 
