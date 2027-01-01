@@ -131,7 +131,7 @@ class TaskScheduler(
                         if (e is kotlinx.coroutines.CancellationException) throw e
                         handleTaskFailure(task, formatException(e))
                     }
-                }
+                
 
                 if (!isLoadingCheck() && heartbeatManager?.isHeartbeatDue() == true) {
                     runHeartbeat()
