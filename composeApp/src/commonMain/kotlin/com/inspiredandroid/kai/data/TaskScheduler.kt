@@ -153,7 +153,8 @@ class TaskScheduler(
                     checkNewSms()
                 }
             }
-        
+            }
+        }
     
 
     /**
