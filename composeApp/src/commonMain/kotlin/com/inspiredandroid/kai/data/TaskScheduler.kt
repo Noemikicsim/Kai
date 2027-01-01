@@ -122,7 +122,7 @@ class TaskScheduler(
                             historyFlow?.update { it + newMessage }
 
                         }
-                        handleTaskCompletion(task)
+                    completeTask(task)
                     } catch (e: Exception) {
                         // Stopped mid-run (daemon shut down): leave the task due so it runs next
                         // time instead of recording a failure and advancing past this occurrence.
