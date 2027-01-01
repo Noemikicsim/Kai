@@ -122,7 +122,8 @@ class TaskScheduler(
                             historyFlow?.update { it + newMessage }
 
                         }
-                        handleTaskCompletion(task)
+                                                handleTaskCompletion(task)
+
                          
 
                     } catch (e: Exception) {
