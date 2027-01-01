@@ -122,7 +122,8 @@ class TaskScheduler(
                             historyFlow?.update { it + newMessage }
 
                         }
-                                            handleTaskCompletion(task)
+                        handleTaskCompletion(task)
+                         
 
                     } catch (e: Exception) {
                         // Stopped mid-run (daemon shut down): leave the task due so it runs next
@@ -461,7 +462,7 @@ class TaskScheduler(
                     recentExecutions = log,
                 ),
             )
-        }
+        
     }
 
     private suspend fun handleTaskCompletion(task: ScheduledTask) {
