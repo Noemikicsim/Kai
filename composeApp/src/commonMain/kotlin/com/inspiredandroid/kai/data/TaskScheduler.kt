@@ -122,7 +122,9 @@ class TaskScheduler(
                             historyFlow?.update { it + newMessage }
 
                         }
-                                                handleTaskCompletion(task)
+                                                val now = kotlin.time.Clock.System.now()
+                        taskStore?.updateTask(task.copy(status = TaskStatus.COMPLETED, lastResult = "Executed at $now", consecutiveFailures = 0))
+
 
                          
 
