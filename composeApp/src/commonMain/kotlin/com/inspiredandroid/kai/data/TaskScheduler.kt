@@ -113,7 +113,14 @@ class TaskScheduler(
                         val response = dataRepository.askWithTools(task.prompt, conversationIdOverride = taskConversationId)
                         if (response.isNotBlank()) {
                             val header = task.description.ifBlank { "Scheduled task" }
-                            dataRepository.addAssistantMessage("**$header**\n\n$response")
+                                                        val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
+                            val newMessage = com.inspiredandroid.kai.ui.chat.History(
+                                id = kotlin.uuid.Uuid.random().toString(),
+                                role = com.inspiredandroid.kai.ui.chat.History.Role.ASSISTANT,
+                                content = "**$header**\n\n$response",
+                            )
+                            historyFlow?.update { it + newMessage }
+
                         }
                         handleTaskCompletion(task)
                     } catch (e: Exception) {
@@ -196,8 +203,12 @@ class TaskScheduler(
 
             if (response.isNotBlank() && "HEARTBEAT_OK" !in response) {
                 val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
-                if (targetConv != null && historyFlow != null) {
-                    if (dataRepository.currentConversationId.value != targetConv.id) {
+                if (historyFlow != null) {
+
+
+
+                    if (dataRepository.currentConversationId.value != targetConv.id) {if (targetConv != null && dataRepository.currentConversationId.value != targetConv.id) {
+
                         dataRepository.loadConversation(targetConv.id)
                     }
                     val newMessage = com.inspiredandroid.kai.ui.chat.History(
@@ -205,9 +216,10 @@ class TaskScheduler(
                         role = com.inspiredandroid.kai.ui.chat.History.Role.ASSISTANT,
                         content = response,
                     )
-                    historyFlow.update { it + newMessage }
-                } else {
-                    dataRepository.addAssistantMessage(response)
+                                historyFlow.update { it + newMessage }
+
+            
+        
                 }
 
                 if (!appInForeground) {
