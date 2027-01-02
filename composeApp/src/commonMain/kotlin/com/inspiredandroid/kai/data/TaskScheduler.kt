@@ -113,46 +113,39 @@ class TaskScheduler(
                         val response = dataRepository.askWithTools(task.prompt, conversationIdOverride = taskConversationId)
                         if (response.isNotBlank()) {
                             val header = task.description.ifBlank { "Scheduled task" }
-                                                        val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
+                            val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
                             val newMessage = com.inspiredandroid.kai.ui.chat.History(
                                 id = kotlin.uuid.Uuid.random().toString(),
                                 role = com.inspiredandroid.kai.ui.chat.History.Role.ASSISTANT,
                                 content = "**$header**\n\n$response",
                             )
                             historyFlow?.update { it + newMessage }
-
                         }
-                                                val now = kotlin.time.Clock.System.now()
+                        val now = kotlin.time.Clock.System.now()
                         taskStore?.updateTask(task.copy(status = TaskStatus.COMPLETED, lastResult = "Executed at $now", consecutiveFailures = 0))
-
-
-                         
-
                     } catch (e: Exception) {
                         // Stopped mid-run (daemon shut down): leave the task due so it runs next
                         // time instead of recording a failure and advancing past this occurrence.
                         if (e is kotlinx.coroutines.CancellationException) throw e
-                            
+
                         taskStore?.updateTask(task.copy(status = TaskStatus.PENDING, lastResult = "Failed: ${e.message}"))
-
                     }
-                
 
-                if (!isLoadingCheck() && heartbeatManager?.isHeartbeatDue() == true) {
-                    runHeartbeat()
-                }
+                    if (!isLoadingCheck() && heartbeatManager?.isHeartbeatDue() == true) {
+                        runHeartbeat()
+                    }
 
-                // Email polling
-                if (!isLoadingCheck() && isEmailSupported && appSettings.isEmailEnabled() && emailStore != null) {
-                    checkNewEmails { isLoadingCheck() }
-                }
+                    // Email polling
+                    if (!isLoadingCheck() && isEmailSupported && appSettings.isEmailEnabled() && emailStore != null) {
+                        checkNewEmails { isLoadingCheck() }
+                    }
 
-                // SMS polling — FOSS-only (gated on `isSmsSupported`, which is true only
-                // when READ_SMS is declared in the merged manifest).
-                if (!isLoadingCheck() && isSmsSupported && appSettings.isSmsEnabled() && smsStore != null && smsPoller != null) {
-                    checkNewSms()
+                    // SMS polling — FOSS-only (gated on `isSmsSupported`, which is true only
+                    // when READ_SMS is declared in the merged manifest).
+                    if (!isLoadingCheck() && isSmsSupported && appSettings.isSmsEnabled() && smsStore != null && smsPoller != null) {
+                        checkNewSms()
+                    }
                 }
-            }
             }
         }
     }
@@ -212,12 +205,7 @@ class TaskScheduler(
             if (response.isNotBlank() && "HEARTBEAT_OK" !in response) {
                 val historyFlow = dataRepository.chatHistory as? kotlinx.coroutines.flow.MutableStateFlow<List<com.inspiredandroid.kai.ui.chat.History>>
                 if (historyFlow != null) {
-
-
-
-                                        if (targetConv != null && dataRepository.currentConversationId.value != targetConv.id) {
-
-
+                    if (targetConv != null && dataRepository.currentConversationId.value != targetConv.id) {
                         dataRepository.loadConversation(targetConv.id)
                     }
                     val newMessage = com.inspiredandroid.kai.ui.chat.History(
@@ -225,10 +213,7 @@ class TaskScheduler(
                         role = com.inspiredandroid.kai.ui.chat.History.Role.ASSISTANT,
                         content = response,
                     )
-                                historyFlow.update { it + newMessage }
-
-            
-        
+                    historyFlow.update { it + newMessage }
                 }
 
                 if (!appInForeground) {
@@ -469,8 +454,7 @@ class TaskScheduler(
                     recentExecutions = log,
                 ),
             )
-        
-    }
+        }
     }
     private suspend fun handleTaskCompletion(task: ScheduledTask) {
         val now = Clock.System.now()
