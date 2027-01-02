@@ -471,7 +471,7 @@ class TaskScheduler(
             )
         
     }
-
+    }
     private suspend fun handleTaskCompletion(task: ScheduledTask) {
         val now = Clock.System.now()
         val log = appendExecution(task, success = true, message = null)
@@ -524,5 +524,5 @@ class TaskScheduler(
                 ),
             )
         }
-    }
+    
 
