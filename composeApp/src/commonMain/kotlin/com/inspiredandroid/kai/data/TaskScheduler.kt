@@ -155,7 +155,7 @@ class TaskScheduler(
             }
             }
         }
-    
+    }
 
     /**
      * Run one heartbeat cycle: build the prompt, call the AI, record the result, and
@@ -525,4 +525,4 @@ class TaskScheduler(
             )
         }
     }
-}
+
